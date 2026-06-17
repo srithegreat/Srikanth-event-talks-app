@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track, search, filter and share Google Cloud BigQuery Release Notes with ease. Custom selection to tweet updates instantly.">
+    <title>BigQuery Release Hub - Live Updates & Sharing</title>
+    <!-- Google Fonts: Outfit (headings) & Plus Jakarta Sans (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Main Sidebar / Header Area -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <i class="fa-solid fa-database logo-pulse"></i>
+                        <i class="fa-solid fa-bolt logo-overlay"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BigQuery <span>Release Hub</span></h1>
+                        <p class="subtitle">Real-time Google Cloud feed tracking</p>
+                    </div>
+                </div>
+                
+                <div class="status-panel">
+                    <div class="status-item">
+                        <span class="status-dot green animate-pulse"></span>
+                        <span class="status-text" id="status-text">Connected</span>
+                    </div>
+                    <div class="sync-info">
+                        <span class="sync-label">Last synced:</span>
+                        <span id="sync-time" class="sync-time">Never</span>
+                    </div>
+                    <button id="btn-refresh" class="btn btn-primary" title="Sync latest release notes">
+                        <i class="fa-solid fa-arrows-rotate spinner-icon" id="refresh-icon"></i>
+                        <span>Refresh Feed</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <!-- Search and Filter Bar -->
+            <section class="control-panel">
+                <div class="search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition, API)..." aria-label="Search release notes">
+                    <button id="search-clear" class="search-clear-btn" style="display: none;" title="Clear search">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="filter-wrapper">
+                    <span class="filter-label"><i class="fa-solid fa-filter"></i> Filter by:</span>
+                    <div class="filter-pills" id="category-pills" role="tablist">
+                        <button class="filter-pill active" data-category="all" role="tab" aria-selected="true">
+                            All <span class="pill-count" id="count-all">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="Feature" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-feature"></span> Features <span class="pill-count" id="count-feature">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="Deprecation" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-deprecation"></span> Deprecations <span class="pill-count" id="count-deprecation">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="Announcement" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-announcement"></span> Announcements <span class="pill-count" id="count-announcement">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="Issue" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-issue"></span> Issues <span class="pill-count" id="count-issue">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="Fixed" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-fixed"></span> Fixes <span class="pill-count" id="count-fixed">0</span>
+                        </button>
+                        <button class="filter-pill" data-category="General" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-general"></span> General <span class="pill-count" id="count-general">0</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading State -->
+            <section id="state-loading" class="state-container" style="display: none;">
+                <div class="loading-card">
+                    <div class="outer-ring">
+                        <div class="inner-ring"></div>
+                        <i class="fa-solid fa-cloud-arrow-down loading-center"></i>
+                    </div>
+                    <h3>Syncing Release Notes</h3>
+                    <p>Fetching XML feed and generating interactive dashboard...</p>
+                </div>
+            </section>
+
+            <!-- Error State -->
+            <section id="state-error" class="state-container" style="display: none;">
+                <div class="error-card">
+                    <div class="error-icon-wrapper">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3>Sync Failed</h3>
+                    <p id="error-message">Could not connect to the release feed. Please verify your connection and try again.</p>
+                    <button id="btn-retry" class="btn btn-secondary">
+                        <i class="fa-solid fa-rotate"></i> Retry Connection
+                    </button>
+                </div>
+            </section>
+
+            <!-- Empty State -->
+            <section id="state-empty" class="state-container" style="display: none;">
+                <div class="empty-card">
+                    <i class="fa-solid fa-folder-open empty-icon"></i>
+                    <h3>No Updates Found</h3>
+                    <p>We couldn't find any release notes matching your search criteria or category filter.</p>
+                    <button id="btn-reset-filters" class="btn btn-secondary">Reset Search & Filters</button>
+                </div>
+            </section>
+
+            <!-- Feed Content -->
+            <section id="feed-container" class="feed-timeline">
+                <!-- Feed entries injected by JavaScript -->
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>&copy; 2026 BigQuery Release Hub. Powered by Python Flask and Vanilla JS. All data sourced from official Google Cloud release feeds.</p>
+        </footer>
+    </div>
+
+    <!-- Floating Action Panel for Selections -->
+    <div id="floating-action-bar" class="floating-action-bar">
+        <div class="selection-details">
+            <i class="fa-solid fa-circle-check selection-icon"></i>
+            <span id="selection-text">0 updates selected</span>
+        </div>
+        <div class="action-buttons">
+            <button id="btn-clear-selection" class="btn btn-text">Clear</button>
+            <button id="btn-tweet-selected" class="btn btn-tweet-action">
+                <i class="fa-brands fa-x-twitter"></i>
+                <span>Draft Tweet</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <h2>Tweet Composer</h2>
+                </div>
+                <button id="modal-close" class="modal-close-btn" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Composer Simulation -->
+                <div class="composer-container">
+                    <div class="composer-header">
+                        <div class="composer-avatar">
+                            <i class="fa-solid fa-database"></i>
+                        </div>
+                        <div class="composer-author">
+                            <span class="author-name">Google BigQuery Updates</span>
+                            <span class="author-handle">@bq_updates</span>
+                        </div>
+                    </div>
+                    
+                    <div class="composer-textarea-wrapper">
+                        <textarea id="tweet-textarea" rows="6" placeholder="What's happening?"></textarea>
+                    </div>
+                    
+                    <div class="composer-options">
+                        <label class="checkbox-option">
+                            <input type="checkbox" id="chk-include-link" checked>
+                            <span class="checkbox-label">Include official documentation link</span>
+                        </label>
+                        <button id="btn-auto-trim" class="btn-trim" title="Trim content to fit Twitter's character limit">
+                            <i class="fa-solid fa-scissors"></i> Smart Auto-Trim
+                        </button>
+                    </div>
+
+                    <div class="composer-footer">
+                        <div class="char-count-wrapper">
+                            <svg class="progress-ring" width="36" height="36">
+                                <circle class="progress-ring-bg" stroke="#2f394a" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                <circle class="progress-ring-bar" id="char-progress" stroke="#0ea5e9" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                            </svg>
+                            <span id="char-counter" class="char-counter">0 / 280</span>
+                        </div>
+                        
+                        <div class="composer-actions">
+                            <button id="btn-copy-tweet" class="btn btn-secondary btn-icon-only" title="Copy to clipboard">
+                                <i class="fa-solid fa-copy"></i>
+                                <span class="btn-label-text">Copy</span>
+                            </button>
+                            <button id="btn-send-tweet" class="btn btn-tweet-submit">
+                                <i class="fa-brands fa-x-twitter"></i> Post to X
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification for Copy Confirmation -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-circle-check toast-icon"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
